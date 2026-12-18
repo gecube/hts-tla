@@ -1,0 +1,39 @@
+# NAME MODULE PROPS | CONSTANTS   (PROPS: invariants, comma-separated; T adds Terminates)
+# htslib#2234: bam_hdr_read (bgzf_check_EOF, then reads) on a file cut inside its first block, and inside its second
+b_2234_orig     BgzfMtReader NoAbort,InOrder,NoSilentLoss,NoFalseError,T | File = <<"cut">>; HasMarker = FALSE; Script = <<"eof", "readall">>; QSize = 2; Variant = "orig"; OOM = FALSE
+b_2234_fix      BgzfMtReader NoAbort,InOrder,NoSilentLoss,NoFalseError,T | File = <<"cut">>; HasMarker = FALSE; Script = <<"eof", "readall">>; QSize = 2; Variant = "fix2234"; OOM = FALSE
+b_2234b_orig    BgzfMtReader NoAbort,InOrder,NoSilentLoss,NoFalseError,T | File = <<"ok", "cut">>; HasMarker = FALSE; Script = <<"eof", "readall">>; QSize = 1; Variant = "orig"; OOM = FALSE
+b_2234b_fix     BgzfMtReader NoAbort,InOrder,NoSilentLoss,NoFalseError,T | File = <<"ok", "cut">>; HasMarker = FALSE; Script = <<"eof", "readall">>; QSize = 1; Variant = "fix2234"; OOM = FALSE
+# a seek after the reader thread met a cut block (an index query of several regions on a cut BAM)
+b_seek_orig     BgzfMtReader NoAbort,InOrder,NoSilentLoss,NoFalseError,T | File = <<"ok", "ok", "cut">>; HasMarker = FALSE; Script = <<"read", "seek", "read">>; QSize = 1; Variant = "orig"; OOM = FALSE
+b_seek_fix      BgzfMtReader NoAbort,InOrder,NoSilentLoss,NoFalseError,T | File = <<"ok", "ok", "cut">>; HasMarker = FALSE; Script = <<"read", "seek", "read">>; QSize = 1; Variant = "fix2234"; OOM = FALSE
+b_seek_fixall   BgzfMtReader NoAbort,InOrder,NoSilentLoss,NoFalseError,T | File = <<"ok", "ok", "cut">>; HasMarker = FALSE; Script = <<"read", "seek", "read">>; QSize = 1; Variant = "fixall"; OOM = FALSE
+# a BGZF file that goes on as a plain gzip member: the BGZF_ERR_MT fallback
+b_mt_orig       BgzfMtReader NoAbort,InOrder,NoSilentLoss,NoFalseError,T | File = <<"ok", "gz">>; HasMarker = FALSE; Script = <<"readall">>; QSize = 1; Variant = "orig"; OOM = FALSE
+b_mt_fixall     BgzfMtReader NoAbort,InOrder,NoSilentLoss,NoFalseError,T | File = <<"ok", "gz">>; HasMarker = FALSE; Script = <<"readall">>; QSize = 1; Variant = "fixall"; OOM = FALSE
+b_mteof_orig    BgzfMtReader NoAbort,InOrder,NoSilentLoss,NoFalseError,T | File = <<"ok", "gz">>; HasMarker = FALSE; Script = <<"read", "eof", "readall">>; QSize = 1; Variant = "orig"; OOM = FALSE
+b_mteof_fix     BgzfMtReader NoAbort,InOrder,NoSilentLoss,NoFalseError,T | File = <<"ok", "gz">>; HasMarker = FALSE; Script = <<"read", "eof", "readall">>; QSize = 1; Variant = "fix2234"; OOM = FALSE
+b_mteof_fixall  BgzfMtReader NoAbort,InOrder,NoSilentLoss,NoFalseError,T | File = <<"ok", "gz">>; HasMarker = FALSE; Script = <<"read", "eof", "readall">>; QSize = 1; Variant = "fixall"; OOM = FALSE
+# out of memory in the reader thread
+b_oom_orig      BgzfMtReader NoAbort,InOrder,NoSilentLoss,T | File = <<"ok", "ok">>; HasMarker = TRUE; Script = <<"readall">>; QSize = 1; Variant = "orig"; OOM = TRUE
+b_oom_fixall    BgzfMtReader NoAbort,InOrder,NoSilentLoss,T | File = <<"ok", "ok">>; HasMarker = TRUE; Script = <<"readall">>; QSize = 1; Variant = "fixall"; OOM = TRUE
+# sound files: no variant may report anything
+b_good_orig     BgzfMtReader NoAbort,InOrder,NoSilentLoss,NoFalseError,T | File = <<"ok", "ok">>; HasMarker = TRUE; Script = <<"eof", "read", "seek", "readall", "eof">>; QSize = 1; Variant = "orig"; OOM = FALSE
+b_good_fixall   BgzfMtReader NoAbort,InOrder,NoSilentLoss,NoFalseError,T | File = <<"ok", "ok">>; HasMarker = TRUE; Script = <<"eof", "read", "seek", "readall", "eof">>; QSize = 1; Variant = "fixall"; OOM = FALSE
+b_good2_orig    BgzfMtReader NoAbort,InOrder,NoSilentLoss,NoFalseError,T | File = <<"ok", "ok", "ok">>; HasMarker = TRUE; Script = <<"read", "seek", "eof", "readall">>; QSize = 2; Variant = "orig"; OOM = FALSE
+# threaded SAM reading (htslib#2241): a bad chunk deep in the text, an unreadable chunk, and sound text
+s_bad_orig1   SamMtRead NoGoodChunkLost,RightEnd,NoSpin,T | Chunks = <<"good", "good", "bad", "good">>; QSize = 2; NWorkers = 1; Variant = "orig"
+s_bad_orig2   SamMtRead ErrnoSet,RightEnd,NoSpin,T | Chunks = <<"good", "good", "bad", "good">>; QSize = 4; NWorkers = 2; Variant = "orig"
+s_bad_fix     SamMtRead NoGoodChunkLost,ErrnoSet,RightEnd,NoSpin,T | Chunks = <<"good", "good", "bad", "good">>; QSize = 4; NWorkers = 2; Variant = "fix"
+s_io_orig     SamMtRead NoGoodChunkLost,ErrnoSet,RightEnd,T | Chunks = <<"good", "good", "ioerr">>; QSize = 2; NWorkers = 2; Variant = "orig"
+s_io_fix      SamMtRead NoGoodChunkLost,ErrnoSet,RightEnd,NoSpin,T | Chunks = <<"good", "good", "ioerr">>; QSize = 2; NWorkers = 2; Variant = "fix"
+s_good_orig   SamMtRead NoGoodChunkLost,ErrnoSet,RightEnd,T | Chunks = <<"good", "good", "good">>; QSize = 2; NWorkers = 2; Variant = "orig"
+s_spin_orig   SamMtRead NoSpin | Chunks = <<"good">>; QSize = 2; NWorkers = 1; Variant = "orig"
+s_good_fix    SamMtRead NoGoodChunkLost,ErrnoSet,RightEnd,NoSpin,T | Chunks = <<"good", "good", "good">>; QSize = 2; NWorkers = 2; Variant = "fix"
+s_errno_orig1 SamMtRead ErrnoSet | Chunks = <<"good", "bad">>; QSize = 2; NWorkers = 1; Variant = "orig"
+# threaded SAM output and samtools' hts_flush before an error message (htslib#2243)
+w_orig    SamMtWrite OutIsPrefix,Complete,T | N = 3; Cap = 3; Variant = "orig"
+w_orig4   SamMtWrite OutIsPrefix,Complete,T | N = 3; Cap = 4; Variant = "orig"
+w_lock    SamMtWrite OutIsPrefix,Complete,T | N = 3; Cap = 3; Variant = "lock"
+w_drain   SamMtWrite OutIsPrefix,Complete,T | N = 3; Cap = 3; Variant = "drain"
+w_skip    SamMtWrite OutIsPrefix,Complete,T | N = 3; Cap = 3; Variant = "skip"
