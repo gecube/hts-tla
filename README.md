@@ -4,7 +4,7 @@ TLA+ models of htslib's threaded I/O, checked with TLC. They look for where the 
 or report an error differently from run to run, and for whether a proposed fix closes the problem. Every
 counterexample was then reproduced on htslib 1.25 (samtools 1.25 where it shows there). Develop at
 [0ce6f9f](https://github.com/samtools/htslib/tree/0ce6f9fce842e6108b759b88b48efdf25ca43af4) has the same
-code. The findings and the htslib issues are listed under [Findings](#findings).
+code. The overview is in [samtools/htslib#2246](https://github.com/samtools/htslib/issues/2246).
 
 | Module | Code (htslib 1.25) | Properties |
 |---|---|---|
@@ -77,14 +77,14 @@ with libdeflate 1.27.
 
 | Finding | Model cases | Issue |
 |---|---|---|
-| `bgzf_check_EOF` hangs on a file cut in its first block | `b_2234*` | htslib#2234 |
-| `bgzf_seek` hangs, or `abort()`s with #2234's patch, once the reader thread has met a damaged block | `b_seek_*` | htslib#2234 (follow-up) |
-| A BGZF file that goes on as plain gzip cannot be read with threads | `b_mt_*`, `b_mteof_*` | to be filed |
-| A failed allocation in the reader thread silently skips blocks | `b_oom_*` | to be filed |
-| Threaded SAM reading: `errno` after -2 depends on timing | `s_errno_orig1`, `s_bad_orig2` | htslib#2241 |
-| Threaded SAM reading drops chunks it has already parsed when a later line fails | `s_bad_orig1`, `s_io_*`, `s_bad_fix` | to be filed |
-| The SAM dispatcher can spin until close after EOF | `s_spin_orig` | to be filed |
-| `hts_flush` races the threaded SAM writer | `w_*` | htslib#2243 |
+| `bgzf_check_EOF` hangs on a file cut in its first block | `b_2234*` | [htslib#2234](https://github.com/samtools/htslib/issues/2234) |
+| `bgzf_seek` hangs, or `abort()`s with #2234's patch, once the reader thread has met a damaged block | `b_seek_*` | [htslib#2234, comment](https://github.com/samtools/htslib/issues/2234#issuecomment-7839830869) |
+| A BGZF file that goes on as plain gzip cannot be read with threads | `b_mt_*`, `b_mteof_*` | [htslib#2247](https://github.com/samtools/htslib/issues/2247) |
+| A failed allocation in the reader thread silently skips blocks | `b_oom_*` | [htslib#2249](https://github.com/samtools/htslib/issues/2249) |
+| Threaded SAM reading: `errno` after -2 depends on timing | `s_errno_orig1`, `s_bad_orig2` | [htslib#2241](https://github.com/samtools/htslib/issues/2241) |
+| Threaded SAM reading drops chunks it has already parsed when a later line fails | `s_bad_orig1`, `s_io_*`, `s_bad_fix` | [htslib#2248](https://github.com/samtools/htslib/issues/2248) |
+| The SAM dispatcher can spin until close after EOF | `s_spin_orig` | [htslib#2250](https://github.com/samtools/htslib/issues/2250) |
+| `hts_flush` races the threaded SAM writer | `w_*` | [htslib#2243](https://github.com/samtools/htslib/issues/2243) |
 
 [patches/threads-fix.diff](patches/threads-fix.diff) fixes all of these except htslib#2243. It applies to
 1.25 and to develop, and with it `make check` passes.
