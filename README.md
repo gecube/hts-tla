@@ -83,3 +83,5 @@ with libdeflate 1.27.
 
 [patches/threads-fix.diff](patches/threads-fix.diff) fixes all of these except htslib#2243. It applies to
 1.25 and to develop, and with it `make check` passes.
+
+MIT (LICENSE), the same terms as htslib itself, so the patches and programs can be used there.
