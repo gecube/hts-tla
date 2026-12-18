@@ -97,10 +97,10 @@ with libdeflate 1.27.
 | Threaded SAM reading drops chunks it has already parsed when a later line fails | `s_bad_orig1`, `s_io_*`, `s_bad_fix` | [htslib#2248](https://github.com/samtools/htslib/issues/2248) |
 | The SAM dispatcher can spin until close after EOF | `s_spin_orig` | [htslib#2250](https://github.com/samtools/htslib/issues/2250) |
 | `hts_flush` races the threaded SAM writer | `w_*` | [htslib#2243](https://github.com/samtools/htslib/issues/2243) |
-| A CRAM cut in a container header reads as a clean EOF with threads | `cr_hdrcut_*` | [htslib#2238](https://github.com/samtools/htslib/issues/2238) |
-| A CRAM cut at a container boundary loses its "EOF marker is absent" warning with threads | `cr_noeof_*` | to be filed |
-| A read error inside a CRAM slice drops the slices read ahead before it | `cr_slicecut_*` | to be filed |
-| A spurious "outside the header range" when writing CRAM with threads | (comment) | [htslib#2244](https://github.com/samtools/htslib/issues/2244) |
+| A CRAM cut in a container header reads as a clean EOF with threads | `cr_hdrcut_*` | [htslib#2238](https://github.com/samtools/htslib/issues/2238), [comment](https://github.com/samtools/htslib/issues/2238#issuecomment-7840756479) |
+| A CRAM cut at a container boundary loses its "EOF marker is absent" warning with threads | `cr_noeof_*` | [htslib#2251](https://github.com/samtools/htslib/issues/2251) |
+| A read error inside a CRAM slice drops the slices read ahead before it | `cr_slicecut_*` | [htslib#2252](https://github.com/samtools/htslib/issues/2252) |
+| A spurious "outside the header range" when writing CRAM with threads | (comment) | [htslib#2244](https://github.com/samtools/htslib/issues/2244), [comment](https://github.com/samtools/htslib/issues/2244#issuecomment-7840757011) |
 
 [patches/threads-fix.diff](patches/threads-fix.diff) fixes the BGZF and SAM findings except
 samtools/htslib#2243. [patches/cram-read-fix.diff](patches/cram-read-fix.diff) fixes the three CRAM reading
