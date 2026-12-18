@@ -1,0 +1,10 @@
+--- a/sam.c
++++ b/sam.c
+@@ -3470,6 +3470,7 @@
+     // Submit a NULL sp_bams entry to act as an EOF marker
+     if (hts_tpool_dispatch(fd->p, fd->q, sam_parse_eof, NULL) < 0)
+         goto err;
++    usleep(200000); // hts-tla: widen the window between the EOF job and the wait for close
+ 
+     // At EOF, wait for close request.
+     // (In future if we add support for seek, this is where we need to catch it.)

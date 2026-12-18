@@ -1,0 +1,177 @@
+--- a/bgzf.c
++++ b/bgzf.c
+@@ -1613,6 +1613,15 @@
+     pthread_mutex_unlock(&mt->job_pool_m);
+     mt->command = SEEK_DONE;
+     pthread_cond_signal(&mt->command_c);
++}
++
++// The reader thread is about to end on its own: tell anyone waiting for it to
++// answer a command (bgzf_check_EOF and bgzf_seek_common take CLOSE as that).
++static void bgzf_mt_reader_gone(mtaux_t *mt) {
++    pthread_mutex_lock(&mt->command_m);
++    mt->command = CLOSE;
++    pthread_cond_broadcast(&mt->command_c);
++    pthread_mutex_unlock(&mt->command_m);
+ }
+ 
+ static void *bgzf_mt_reader(void *vp) {
+@@ -1670,10 +1679,8 @@
+         pthread_mutex_lock(&mt->job_pool_m);
+         j = pool_alloc(mt->job_pool);
+         pthread_mutex_unlock(&mt->job_pool_m);
+-        if (!j) {
+-            hts_tpool_process_destroy(mt->out_queue);
+-            return NULL;
+-        }
++        if (!j)
++            goto err;
+         j->errcode = 0;
+         j->comp_len = 0;
+         j->uncomp_len = 0;
+@@ -1687,11 +1694,13 @@
+         if (hts_tpool_dispatch3(mt->pool, mt->out_queue, bgzf_nul_func, j,
+                                 job_cleanup, job_cleanup, 0) < 0) {
+             job_cleanup(j);
+-            hts_tpool_process_destroy(mt->out_queue);
+-            return NULL;
++            goto err;
+         }
+         hts_tpool_process_ref_decr(mt->out_queue);
+-        return &j->errcode;
++        bgzf_mt_reader_gone(mt);
++        // Not an error: bgzf_read_block reads on without threads when it
++        // reaches this job, and mt_destroy must not fail that.
++        return NULL;
+     }
+ 
+     // Dispatch an empty block so EOF is spotted.
+@@ -1702,11 +1711,11 @@
+     if (hts_tpool_dispatch3(mt->pool, mt->out_queue, bgzf_nul_func, j,
+                             job_cleanup, job_cleanup, 0) < 0) {
+         job_cleanup(j);
+-        hts_tpool_process_destroy(mt->out_queue);
+-        return NULL;
++        goto err;
+     }
+     if (j->errcode != 0) {
+         hts_tpool_process_destroy(mt->out_queue);
++        bgzf_mt_reader_gone(mt);
+         return &j->errcode;
+     }
+ 
+@@ -1749,12 +1758,16 @@
+     }
+ 
+  err:
++    // A failed allocation or dispatch. If the caller is closing (mt_destroy
++    // sets CLOSE before it destroys the queue) that is the end; otherwise it
++    // is an error, and must not look like the end of the file.
+     pthread_mutex_lock(&mt->command_m);
++    int closing = mt->command == CLOSE;
+     mt->command = CLOSE;
+-    pthread_cond_signal(&mt->command_c);
++    pthread_cond_broadcast(&mt->command_c);
+     pthread_mutex_unlock(&mt->command_m);
+     hts_tpool_process_destroy(mt->out_queue);
+-    return NULL;
++    return closing ? NULL : (void *)-1;
+ }
+ 
+ int bgzf_thread_pool(BGZF *fp, hts_tpool *pool, int qsize) {
+@@ -2211,6 +2224,13 @@
+         // waiting for a command.  We then wait for the response so we
+         // know the seek succeeded.
+         pthread_mutex_lock(&fp->mt->command_m);
++        if (fp->mt->command == CLOSE) {
++            // The reader thread has gone (an error in bgzf_mt_reader).
++            pthread_mutex_unlock(&fp->mt->command_m);
++            fp->errcode |= BGZF_ERR_IO;
++            errno = EIO;
++            return -1;
++        }
+         fp->mt->hit_eof = 0;
+         // fp->mt->command state transitions should be:
+         // NONE -> SEEK -> SEEK_DONE -> NONE
+@@ -2227,6 +2247,12 @@
+                 // Resend signal intended for bgzf_mt_reader()
+                 pthread_cond_signal(&fp->mt->command_c);
+                 break;
++            case CLOSE:
++                // The reader thread has gone (an error in bgzf_mt_reader).
++                pthread_mutex_unlock(&fp->mt->command_m);
++                fp->errcode |= BGZF_ERR_IO;
++                errno = EIO;
++                return -1;
+             default:
+                 abort();  // Should not get to any other state
+             }
+--- a/sam.c
++++ b/sam.c
+@@ -3475,7 +3475,9 @@
+     // (In future if we add support for seek, this is where we need to catch it.)
+     for (;;) {
+         pthread_mutex_lock(&fd->command_m);
+-        if (fd->command == SAM_NONE)
++        // sam_read1 sets SAM_AT_EOF without a signal: wait then too, or
++        // this loop spins until the file is closed.
++        if (fd->command == SAM_NONE || fd->command == SAM_AT_EOF)
+             pthread_cond_wait(&fd->command_c, &fd->command_m);
+         switch (fd->command) {
+         case SAM_CLOSE:
+@@ -3508,7 +3510,11 @@
+ 
+  err:
+     sam_state_err(fd, errno ? errno : ENOMEM);
+-    hts_tpool_process_shutdown(fd->q);
++    // End the results with the NULL marker, so the chunks already parsed
++    // are still returned in order before the error; shut the queue down
++    // only if that cannot be queued.
++    if (hts_tpool_dispatch(fd->p, fd->q, sam_parse_eof, NULL) < 0)
++        hts_tpool_process_shutdown(fd->q);
+     goto tidyup;
+ }
+ 
+@@ -4220,12 +4226,8 @@
+ 
+         sp_bams *gb = fd->curr_bam;
+         if (!gb) {
+-            if (fd->errcode) {
+-                // In case reader failed
+-                errno = fd->errcode;
+-                return -2;
+-            }
+-
++            // A latched error is reported when its NULL result comes up in
++            // order, so the chunks parsed before it are returned first.
+             pthread_mutex_lock(&fd->command_m);
+             int cmd = fd->command;
+             pthread_mutex_unlock(&fd->command_m);
+@@ -4233,16 +4235,25 @@
+                 return -1;
+ 
+             hts_tpool_result *r = hts_tpool_next_result_wait(fd->q);
+-            if (!r)
++            if (!r) {
++                pthread_mutex_lock(&fd->command_m);
++                errno = fd->errcode ? fd->errcode : EIO;
++                pthread_mutex_unlock(&fd->command_m);
+                 return -2;
++            }
+             fd->curr_bam = gb = (sp_bams *)hts_tpool_result_data(r);
+             hts_tpool_delete_result(r, 0);
+         }
+         if (!gb) {
+             pthread_mutex_lock(&fd->command_m);
+             fd->command = SAM_AT_EOF;
++            int err = fd->errcode;
+             pthread_mutex_unlock(&fd->command_m);
+-            return fd->errcode ? -2 : -1;
++            if (err) {
++                errno = err;
++                return -2;
++            }
++            return -1;
+         }
+         bam1_t *b_array = (bam1_t *)gb->bams;
+         if (fd->curr_idx < gb->nbams)

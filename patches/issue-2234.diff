@@ -1,0 +1,15 @@
+--- a/bgzf.c
++++ b/bgzf.c
+@@ -1707,6 +1707,12 @@
+     }
+     if (j->errcode != 0) {
+         hts_tpool_process_destroy(mt->out_queue);
++        // The reader is gone: wake anyone waiting for it to answer a command
++        // (bgzf_check_EOF treats CLOSE as an error in this thread).
++        pthread_mutex_lock(&mt->command_m);
++        mt->command = CLOSE;
++        pthread_cond_broadcast(&mt->command_c);
++        pthread_mutex_unlock(&mt->command_m);
+         return &j->errcode;
+     }
+ 
