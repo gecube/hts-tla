@@ -1,0 +1,10 @@
+--- a/bgzf.c
++++ b/bgzf.c
+@@ -2118,6 +2118,7 @@
+             || hflush(fp->fp) != 0) {
+             hts_log_error("File write failed");
+             fp->errcode |= BGZF_ERR_IO;
++            bgzf_close_mt(fp);  // end and join the writer thread, as the other failures here do
+             return -1;
+         }
+     }

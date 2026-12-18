@@ -1,0 +1,17 @@
+== stock: cut CRAMs read whole (serial vs threaded). cut-hdr/boundary/slice = cut in a container header /
+   at a container boundary / inside a slice; serial gives 199000 before the cut (except cut-slice4: 3000)
+  good -@0: 400000 records, sam_read1 -1, errno 0 (-), close 0 
+  good -@1: 400000 records, sam_read1 -1, errno 0 (-), close 0 
+  good -@4: 400000 records, sam_read1 -1, errno 0 (-), close 0 
+  cut-hdr -@0: 199000 records, sam_read1 -2, errno 0 (-), close 0 
+  cut-hdr -@1: 199000 records, sam_read1 -1, errno 0 (-), close 0 
+  cut-hdr -@4: 199000 records, sam_read1 -1, errno 0 (-), close 0 
+  cut-boundary -@0: [W::hts_close] EOF marker is absent. The input is probably truncated 199000 records, sam_read1 -1, errno 0 (-), close 0 
+  cut-boundary -@1: 199000 records, sam_read1 -1, errno 0 (-), close 0 
+  cut-boundary -@4: 199000 records, sam_read1 -1, errno 0 (-), close 0 
+  cut-slice -@0: 199000 records, sam_read1 -2, errno 0 (-), close 0 
+  cut-slice -@1: 196000 records, sam_read1 -2, errno 0 (-), close 0 
+  cut-slice -@4: 184000 records, sam_read1 -2, errno 0 (-), close 0 
+  cut-slice4 -@0: 3000 records, sam_read1 -2, errno 0 (-), close 0 
+  cut-slice4 -@1: 0 records, sam_read1 -2, errno 0 (-), close 0 
+  cut-slice4 -@4: 0 records, sam_read1 -2, errno 0 (-), close 0 

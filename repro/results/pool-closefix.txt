@@ -1,0 +1,3 @@
+== no failure:           400000 records read, sam_write1 failed 0, hts_close(out) 0, hts_close(in) 0; threads: at start 1, with the pool 3, after the closes 3, after hts_tpool_destroy 1 
+== disk full at 4270660 of 8541320 bytes: 204008 records read, sam_write1 failed 1, hts_close(out) -1, hts_close(in) 0; threads: at start 1, with the pool 3, after the closes 3, after hts_tpool_destroy 1 
+== disk full at 8541292 of 8541320 bytes: [E::bgzf_close] File write failed 400000 records read, sam_write1 failed 0, hts_close(out) -1, hts_close(in) 0; threads: at start 1, with the pool 3, after the closes 3, after hts_tpool_destroy 1 

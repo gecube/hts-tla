@@ -1,0 +1,12 @@
+# Threaded CRAM reading (htslib#2238 and relatives). CramMtRead.
+cr_hdrcut_orig    CramMtRead RightEnd,NoGoodSliceLost,WarnsWithoutEof,T | Slices = <<"ok", "ok">>; End = "hdrcut"; QSize = 2; NWorkers = 2; Variant = "orig"
+cr_hdrcut_fix     CramMtRead RightEnd,NoGoodSliceLost,WarnsWithoutEof,T | Slices = <<"ok", "ok">>; End = "hdrcut"; QSize = 2; NWorkers = 2; Variant = "fix2238"
+cr_noeof_orig     CramMtRead RightEnd,NoGoodSliceLost,WarnsWithoutEof,T | Slices = <<"ok", "ok">>; End = "none"; QSize = 2; NWorkers = 2; Variant = "orig"
+cr_noeof_fix      CramMtRead RightEnd,NoGoodSliceLost,WarnsWithoutEof,T | Slices = <<"ok", "ok">>; End = "none"; QSize = 2; NWorkers = 2; Variant = "fix2238"
+cr_slicecut_orig  CramMtRead RightEnd,NoGoodSliceLost,WarnsWithoutEof,T | Slices = <<"ok", "ok", "ok", "cut">>; End = "eof"; QSize = 2; NWorkers = 2; Variant = "orig"
+cr_slicecut_2238  CramMtRead RightEnd,NoGoodSliceLost,WarnsWithoutEof,T | Slices = <<"ok", "ok", "ok", "cut">>; End = "eof"; QSize = 2; NWorkers = 2; Variant = "fix2238"
+cr_slicecut_fix   CramMtRead RightEnd,NoGoodSliceLost,WarnsWithoutEof,T | Slices = <<"ok", "ok", "ok", "cut">>; End = "eof"; QSize = 2; NWorkers = 2; Variant = "fixall"
+cr_bad_orig       CramMtRead RightEnd,NoGoodSliceLost,WarnsWithoutEof,T | Slices = <<"ok", "ok", "bad", "ok">>; End = "eof"; QSize = 2; NWorkers = 2; Variant = "orig"
+cr_good_orig      CramMtRead RightEnd,NoGoodSliceLost,WarnsWithoutEof,T | Slices = <<"ok", "ok", "ok">>; End = "eof"; QSize = 1; NWorkers = 2; Variant = "orig"
+cr_good_fix       CramMtRead RightEnd,NoGoodSliceLost,WarnsWithoutEof,T | Slices = <<"ok", "ok", "ok">>; End = "eof"; QSize = 2; NWorkers = 2; Variant = "fixall"
+cr_mix_fix        CramMtRead RightEnd,NoGoodSliceLost,WarnsWithoutEof,T | Slices = <<"ok", "ok", "ok">>; End = "hdrcut"; QSize = 1; NWorkers = 1; Variant = "fixall"

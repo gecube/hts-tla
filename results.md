@@ -35,3 +35,26 @@ TLC 2.19, 2026-12-18. `./run.sh NAME` writes out/NAME.txt.
 | `w_lock` | No error has been found. | 281 |
 | `w_drain` | No error has been found. | 107 |
 | `w_skip` | No error has been found. | 139 |
+| `cr_hdrcut_orig` | Invariant RightEnd is violated. | 27 |
+| `cr_hdrcut_fix` | No error has been found. | 27 |
+| `cr_noeof_orig` | Invariant WarnsWithoutEof is violated. | 27 |
+| `cr_noeof_fix` | No error has been found. | 27 |
+| `cr_slicecut_orig` | Invariant NoGoodSliceLost is violated. | 28 |
+| `cr_slicecut_2238` | Invariant NoGoodSliceLost is violated. | 24 |
+| `cr_slicecut_fix` | No error has been found. | 63 |
+| `cr_bad_orig` | No error has been found. | 107 |
+| `cr_good_orig` | No error has been found. | 38 |
+| `cr_good_fix` | No error has been found. | 63 |
+| `cr_mix_fix` | No error has been found. | 38 |
+| `p_w1q2_nt` | No error has been found. | 2,818 |
+| `p_w2q4_nt` | No error has been found. | 35,087 |
+| `p_w2q2_nt` | No error has been found. | 40,273 |
+| `p_w2q1_nt` | No error has been found. | 25,650 |
+| `p_w2q4_lost` | Invariant NoLostSignal is violated. | 74 |
+| `wr_ok` | No error has been found. | 54 |
+| `wr_blk2` | No error has been found. | 58 |
+| `wr_blk3_q1` | No error has been found. | 32 |
+| `wr_eof` | Invariant NoLeftoverThread is violated. | 51 |
+| `wr_eof_fix` | No error has been found. | 54 |
+| `wr_ok_fix` | No error has been found. | 54 |
+| `wr_blk1_fix` | No error has been found. | 59 |

@@ -1,0 +1,17 @@
+# The shared pool (samtools -@: decode queue + encode queue on one hts_tpool), at the level of single signals.
+# Timeouts = FALSE: the 10 s timedwait in next_result_wait never ends on its own, so a deadlock there means
+# progress only by the timeout.
+p_w1q2_nt    PoolShared NoIdlePool,T | NW = 1; NJobs = 3; QSize = 2; Timeouts = FALSE; WakeFix = FALSE
+p_w2q4_nt    PoolShared NoIdlePool,T | NW = 2; NJobs = 3; QSize = 4; Timeouts = FALSE; WakeFix = FALSE
+p_w2q2_nt    PoolShared NoIdlePool,T | NW = 2; NJobs = 3; QSize = 2; Timeouts = FALSE; WakeFix = FALSE
+p_w2q1_nt    PoolShared NoIdlePool,T | NW = 2; NJobs = 3; QSize = 1; Timeouts = FALSE; WakeFix = FALSE
+p_w2q4_lost  PoolShared NoLostSignal | NW = 2; NJobs = 3; QSize = 4; Timeouts = FALSE; WakeFix = FALSE
+# The threaded BGZF writer: write errors in the writer thread and at bgzf_close's EOF block; the on-the-fly index.
+# wr_eof (writer left running after a failed EOF block) is real on 1.25 and fixed in develop by c137f9a941.
+wr_ok         BgzfMtWriter InOrderOnce,CompleteIfOk,ErrorReported,IdxMatch,NoLeftoverThread,T | NB = 3; QSize = 2; NW = 2; FailAt = 0; Fix = FALSE
+wr_blk2       BgzfMtWriter InOrderOnce,CompleteIfOk,ErrorReported,IdxMatch,NoLeftoverThread,T | NB = 3; QSize = 2; NW = 2; FailAt = 2; Fix = FALSE
+wr_blk3_q1    BgzfMtWriter InOrderOnce,CompleteIfOk,ErrorReported,IdxMatch,NoLeftoverThread,T | NB = 3; QSize = 1; NW = 1; FailAt = 3; Fix = FALSE
+wr_eof        BgzfMtWriter InOrderOnce,CompleteIfOk,ErrorReported,IdxMatch,NoLeftoverThread,T | NB = 3; QSize = 2; NW = 2; FailAt = 4; Fix = FALSE
+wr_eof_fix    BgzfMtWriter InOrderOnce,CompleteIfOk,ErrorReported,IdxMatch,NoLeftoverThread,T | NB = 3; QSize = 2; NW = 2; FailAt = 4; Fix = TRUE
+wr_ok_fix     BgzfMtWriter InOrderOnce,CompleteIfOk,ErrorReported,IdxMatch,NoLeftoverThread,T | NB = 3; QSize = 2; NW = 2; FailAt = 0; Fix = TRUE
+wr_blk1_fix   BgzfMtWriter InOrderOnce,CompleteIfOk,ErrorReported,IdxMatch,NoLeftoverThread,T | NB = 3; QSize = 2; NW = 2; FailAt = 1; Fix = TRUE
