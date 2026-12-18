@@ -4,7 +4,7 @@ TLA+ models of htslib's threaded I/O, checked with TLC. They look for where the 
 or report an error differently from run to run, and for whether a proposed fix closes the problem. Every
 counterexample was then reproduced on htslib 1.25 (samtools 1.25 where it shows there). Develop at
 [0ce6f9f](https://github.com/samtools/htslib/tree/0ce6f9fce842e6108b759b88b48efdf25ca43af4) has the same
-code. The overview is in {{UMBRELLA}}.
+code. The findings and the htslib issues are listed under [Findings](#findings).
 
 | Module | Code (htslib 1.25) | Properties |
 |---|---|---|
@@ -54,7 +54,7 @@ cd repro
 SAMTOOLS=samtools BGZIP=bgzip ./inputs.sh data           # samtools and bgzip 1.25
 ./build.sh stock /path/to/htslib-1.25-prefix             # or a built htslib source tree (its libhts.a)
 ./build.sh fix   /path/to/htslib-1.25-with-threads-fix   # patches/threads-fix.diff applied
-./run.sh stock; ./run.sh fix                             # repro/results/ has our runs
+./run.sh stock; ./run.sh fix                             # repro/results/ has our runs, including p2234, wide and fixwide
 ```
 
 - `build.sh` links `count`, `regions` and `spin` statically against `libhts.a`. Set `LIBS` to what your
@@ -64,6 +64,11 @@ SAMTOOLS=samtools BGZIP=bgzip ./inputs.sh data           # samtools and bgzip 1.
 - [patches/widen-sam-eof.diff](patches/widen-sam-eof.diff) inserts a 200 ms sleep into the window of the
   SAM dispatcher's spin, and does nothing else.
 - [patches/issue-2234.diff](patches/issue-2234.diff) is the patch proposed in htslib#2234.
+- [patches/widen-bgzf-cut.diff](patches/widen-bgzf-cut.diff) makes the reader thread sleep 300 ms when it
+  meets the cut block, so that a seek is waiting when the thread fails. With it, `./run-cut.sh stock p2234 fix`
+  (builds named `stockcut`, `p2234cut` and `fixcut`) shows a hang, an `abort()` and an error, each in 10 runs
+  of 10. Without the sleep, the `abort()` with #2234's patch needs that timing by chance: we saw it in 5 of
+  120 runs.
 
 Our runs were on macOS 27 (Apple M4 Pro), with htslib and samtools 1.25 built from the release tarballs
 with libdeflate 1.27.
@@ -73,12 +78,12 @@ with libdeflate 1.27.
 | Finding | Model cases | Issue |
 |---|---|---|
 | `bgzf_check_EOF` hangs on a file cut in its first block | `b_2234*` | htslib#2234 |
-| `bgzf_seek` hangs, or `abort()`s with #2234's patch, once the reader thread has met a damaged block | `b_seek_*` | {{C2234}} |
-| A BGZF file that goes on as plain gzip cannot be read with threads | `b_mt_*`, `b_mteof_*` | {{A}} |
-| A failed allocation in the reader thread silently skips blocks | `b_oom_*` | {{C}} |
+| `bgzf_seek` hangs, or `abort()`s with #2234's patch, once the reader thread has met a damaged block | `b_seek_*` | htslib#2234 (follow-up) |
+| A BGZF file that goes on as plain gzip cannot be read with threads | `b_mt_*`, `b_mteof_*` | to be filed |
+| A failed allocation in the reader thread silently skips blocks | `b_oom_*` | to be filed |
 | Threaded SAM reading: `errno` after -2 depends on timing | `s_errno_orig1`, `s_bad_orig2` | htslib#2241 |
-| Threaded SAM reading drops chunks it has already parsed when a later line fails | `s_bad_orig1`, `s_io_*`, `s_bad_fix` | {{B}} |
-| The SAM dispatcher can spin until close after EOF | `s_spin_orig` | {{D}} |
+| Threaded SAM reading drops chunks it has already parsed when a later line fails | `s_bad_orig1`, `s_io_*`, `s_bad_fix` | to be filed |
+| The SAM dispatcher can spin until close after EOF | `s_spin_orig` | to be filed |
 | `hts_flush` races the threaded SAM writer | `w_*` | htslib#2243 |
 
 [patches/threads-fix.diff](patches/threads-fix.diff) fixes all of these except htslib#2243. It applies to

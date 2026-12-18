@@ -1,0 +1,10 @@
+--- a/bgzf.c
++++ b/bgzf.c
+@@ -1547,6 +1547,7 @@
+     count = hread(fp->fp, &compressed_block[BLOCK_HEADER_LENGTH], remaining);
+     if (count != remaining) {
+         j->errcode |= BGZF_ERR_IO;
++        usleep(300000); // hts-tla: widen the window, so a seek is waiting when the reader thread fails
+         return -1;
+     }
+     j->comp_len = block_length;

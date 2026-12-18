@@ -1,0 +1,24 @@
+== p2234: bgzf_seek after the reader thread met the cut (two regions of cut.bam, -@ 2), 20 runs, rc 142 = hang, 134 = abort()
+  c1:1-10 c1:6000-6010: 20 rc 142;
+  c1:1-10 c1:500000-500010: 20 rc 142;
+  the same, the index loaded before the threads (IDX_FIRST=1), c1:1-10 c1:6000-6010: 20 rc 0;
+== p2234: htslib#2234, cut inside the first block (-@ 2): [E::bam_hdr_read] Invalid BAM binary header
+ rc 2
+== p2234: BGZF that goes on as plain gzip (mixed.bam; 400,000 records)
+  -@ 0: 400000 records, sam_read1 -1, errno 0 (-), close 0
+  -@ 2: 200451 records, sam_read1 -4, errno 0 (-), close -1
+  -@ 4: 200451 records, sam_read1 -4, errno 0 (-), close -1
+== p2234: one malloc(64) off the main thread fails (FAIL_AT), good.bam, -@ 2 (400,000 records)
+  FAIL_AT=5: 398922 records, sam_read1 -1, errno 0 (-), close 0 
+  FAIL_AT=20: 396229 records, sam_read1 -1, errno 0 (-), close 0 
+  FAIL_AT=100: 396255 records, sam_read1 -1, errno 0 (-), close 0 
+== p2234: a bad SAM line after record 150,000 (without threads: 150,001), 5 runs each; slow = the reader pauses 2 ms every 1,000 records
+  -@ 1 slow=0: 5 149123 records, errno 0 (-);
+  -@ 1 slow=2000: 5 144679 records, errno 5 (Input/output error);
+  -@ 2 slow=0: 1 144679 records, errno 5 (Input/output error);4 149123 records, errno 5 (Input/output error);
+  -@ 2 slow=2000: 5 135791 records, errno 5 (Input/output error);
+  -@ 4 slow=0: 1 135791 records, errno 5 (Input/output error);4 140235 records, errno 5 (Input/output error);
+  -@ 4 slow=2000: 5 118015 records, errno 5 (Input/output error);
+== p2234: CPU while a SAM file stays open after EOF (small.sam)
+  -@ 1: 48 records; CPU while open after EOF: 0.00 s in 2 s
+  -@ 4: 48 records; CPU while open after EOF: 0.00 s in 2 s

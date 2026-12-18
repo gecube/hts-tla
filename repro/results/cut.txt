@@ -1,0 +1,6 @@
+== stockcut: two regions of cut.bam, the second past the cut, -@ 2, 10 runs
+  10 rc 142;
+== p2234cut: two regions of cut.bam, the second past the cut, -@ 2, 10 runs
+  10 rc 134;
+== fixcut: two regions of cut.bam, the second past the cut, -@ 2, 10 runs
+  10 rc 0;
