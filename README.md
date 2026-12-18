@@ -23,10 +23,10 @@ python3 -I trace.py out/b_seek_orig.txt   # the counterexample, one line per ste
 `run.sh` expects `tla2tools.jar` in `~/.cache/tla-tools` (or `TLA_TOOLS_DIR`). Deadlock checking stays on,
 so a state where no thread can move is reported as a hang. [results.md](results.md) has every case's
 outcome. A case named `*_orig` is the code as it is, and the others are the fix variants:
-- BGZF `fix2234`: the patch proposed in htslib#2234;
+- BGZF `fix2234`: the patch proposed in samtools/htslib#2234;
 - BGZF `fixall`: [patches/threads-fix.diff](patches/threads-fix.diff);
 - SAM `fix`: the same patch;
-- writer `lock`, `drain` and `skip`: the options in htslib#2243.
+- writer `lock`, `drain` and `skip`: the options in samtools/htslib#2243.
 
 ## What the models take as given
 
@@ -63,7 +63,7 @@ SAMTOOLS=samtools BGZIP=bgzip ./inputs.sh data           # samtools and bgzip 1.
   `malloc` made off the main thread. In these programs those are the pool's job structs.
 - [patches/widen-sam-eof.diff](patches/widen-sam-eof.diff) inserts a 200 ms sleep into the window of the
   SAM dispatcher's spin, and does nothing else.
-- [patches/issue-2234.diff](patches/issue-2234.diff) is the patch proposed in htslib#2234.
+- [patches/issue-2234.diff](patches/issue-2234.diff) is the patch proposed in samtools/htslib#2234.
 - [patches/widen-bgzf-cut.diff](patches/widen-bgzf-cut.diff) makes the reader thread sleep 300 ms when it
   meets the cut block, so that a seek is waiting when the thread fails. With it, `./run-cut.sh stock p2234 fix`
   (builds named `stockcut`, `p2234cut` and `fixcut`) shows a hang, an `abort()` and an error, each in 10 runs
@@ -86,7 +86,7 @@ with libdeflate 1.27.
 | The SAM dispatcher can spin until close after EOF | `s_spin_orig` | [htslib#2250](https://github.com/samtools/htslib/issues/2250) |
 | `hts_flush` races the threaded SAM writer | `w_*` | [htslib#2243](https://github.com/samtools/htslib/issues/2243) |
 
-[patches/threads-fix.diff](patches/threads-fix.diff) fixes all of these except htslib#2243. It applies to
+[patches/threads-fix.diff](patches/threads-fix.diff) fixes all of these except samtools/htslib#2243. It applies to
 1.25 and to develop, and with it `make check` passes.
 
 MIT (LICENSE), the same terms as htslib itself, so the patches and programs can be used there.
