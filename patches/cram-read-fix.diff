@@ -10,7 +10,52 @@
                              break;
                          }
  
-@@ -3475,8 +3476,15 @@
+@@ -3435,8 +3436,14 @@
+                         cram_free_container(c_next);
+                         c_next = NULL;
+                         fd->ooc = 0;
+-                        if (hseek(fd->fp, skip_length, SEEK_CUR) < 0)
++                        if (hseek(fd->fp, skip_length, SEEK_CUR) < 0) {
++                            if (fd->pool) {
++                                // 3: a read error, as for a slice below.
++                                fd->ooc = 3;
++                                break;
++                            }
+                             return NULL;
++                        }
+                         continue;
+                     }
+                 }
+@@ -3445,15 +3452,20 @@
+                 // this function.
+                 fd->ctr_mt = c_next;
+ 
+-                if (!(c_next->comp_hdr_block = cram_read_block(fd)))
+-                    return NULL;
+-                if (c_next->comp_hdr_block->content_type != COMPRESSION_HEADER)
+-                    return NULL;
+-
+-                c_next->comp_hdr =
+-                    cram_decode_compression_header(fd, c_next->comp_hdr_block);
+-                if (!c_next->comp_hdr)
++                if (!(c_next->comp_hdr_block = cram_read_block(fd)) ||
++                    c_next->comp_hdr_block->content_type != COMPRESSION_HEADER ||
++                    !(c_next->comp_hdr = cram_decode_compression_header(
++                          fd, c_next->comp_hdr_block))) {
++                    if (fd->pool) {
++                        // 3: a read error, as for a slice below. No slice of
++                        // this container was queued: drop it.
++                        fd->ctr_mt = NULL;
++                        cram_free_container(c_next);
++                        fd->ooc = 3;
++                        break;
++                    }
+                     return NULL;
++                }
+ 
+                 if (!c_next->comp_hdr->AP_delta &&
+                     sam_hrecs_sort_order(fd->header->hrecs) != ORDER_COORD) {
+@@ -3475,8 +3487,15 @@
                  goto empty_container;
              }
  
@@ -27,7 +72,7 @@
  
              s_next->slice_num = ++c_next->curr_slice_mt;
              s_next->curr_rec = 0;
-@@ -3556,7 +3564,13 @@
+@@ -3556,7 +3575,13 @@
          cram_decode_job *j;
  
          if (fd->ooc && hts_tpool_process_empty(fd->rqueue)) {

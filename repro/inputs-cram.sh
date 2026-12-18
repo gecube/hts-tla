@@ -16,7 +16,11 @@ head -c $(( $(c 200 1) + 6 )) good.cram > cut-hdr.cram
 head -c $(c 200 1) good.cram > cut-boundary.cram
 # Cut in the middle of the slice of container 200.
 head -c $(( $(c 200 1) + $(c 200 2) + $(c 200 3) / 2 )) good.cram > cut-slice.cram
-# The same three cuts at container 4, within the first read-ahead.
+# The slice cut at container 4, within the first read-ahead.
 head -c $(( $(c 4 1) + $(c 4 2) + $(c 4 3) / 2 )) good.cram > cut-slice4.cram
+# Cut in the middle of the compression header of container 200, and of container 4 (the slice starts at column 5,
+# after the compression header; the container header before it is 24-26 bytes here).
+head -c $(( $(c 200 1) + $(c 200 2) / 2 )) good.cram > cut-comp.cram
+head -c $(( $(c 4 1) + $(c 4 2) / 2 )) good.cram > cut-comp4.cram
 print "containers: $n; container 200 at $(c 200 1)"
 ls -l good.cram cut-*.cram

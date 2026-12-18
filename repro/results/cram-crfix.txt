@@ -1,5 +1,6 @@
-== crfix: cut CRAMs read whole (serial vs threaded). cut-hdr/boundary/slice = cut in a container header /
-   at a container boundary / inside a slice; serial gives 199000 before the cut (except cut-slice4: 3000)
+== crfix: cut CRAMs read whole (serial vs threaded). cut-hdr/boundary/slice/comp = cut in a container header /
+   at a container boundary / inside a slice / inside a compression header; serial gives 199000 before the cut
+   (except cut-slice4 and cut-comp4: 3000)
   good -@0: 400000 records, sam_read1 -1, errno 0 (-), close 0 
   good -@1: 400000 records, sam_read1 -1, errno 0 (-), close 0 
   good -@4: 400000 records, sam_read1 -1, errno 0 (-), close 0 
@@ -15,3 +16,9 @@
   cut-slice4 -@0: 3000 records, sam_read1 -2, errno 0 (-), close 0 
   cut-slice4 -@1: 3000 records, sam_read1 -2, errno 0 (-), close 0 
   cut-slice4 -@4: 3000 records, sam_read1 -2, errno 0 (-), close 0 
+  cut-comp -@0: 199000 records, sam_read1 -2, errno 0 (-), close 0 
+  cut-comp -@1: 199000 records, sam_read1 -2, errno 0 (-), close 0 
+  cut-comp -@4: 199000 records, sam_read1 -2, errno 0 (-), close 0 
+  cut-comp4 -@0: 3000 records, sam_read1 -2, errno 0 (-), close 0 
+  cut-comp4 -@1: 3000 records, sam_read1 -2, errno 0 (-), close 0 
+  cut-comp4 -@4: 3000 records, sam_read1 -2, errno 0 (-), close 0 

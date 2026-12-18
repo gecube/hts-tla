@@ -69,9 +69,9 @@ SAMTOOLS=samtools BGZIP=bgzip ./inputs.sh data           # samtools and bgzip 1.
 - [patches/widen-sam-eof.diff](patches/widen-sam-eof.diff) inserts a 200 ms sleep into the window of the
   SAM dispatcher's spin, and does nothing else.
 - [patches/issue-2234.diff](patches/issue-2234.diff) is the patch proposed in samtools/htslib#2234.
-- CRAM: `inputs-cram.sh` cuts a 400,000-record CRAM in a container header, at a container boundary and
-  inside a slice; `run-cram.sh NAME` reads them. `inputs-cram-ref.sh` and `cram-write.c` are
-  samtools/htslib#2244's inputs and writer.
+- CRAM: `inputs-cram.sh` cuts a 400,000-record CRAM in a container header, at a container boundary,
+  inside a slice and inside a compression header; `run-cram.sh NAME` reads them. `inputs-cram-ref.sh`
+  and `cram-write.c` are samtools/htslib#2244's inputs and writer.
 - The BGZF writer: `run-pool.sh HTSLIB` runs `pool-write.c` (a shared pool, as `samtools view -@ 2 -b`)
   with [failwrite.c](repro/failwrite.c), a shim that makes `write(2)` fail with ENOSPC at a chosen byte.
   `pool-stall-sweep.sh` looks for stalls that only a pool timeout ends.
@@ -99,7 +99,7 @@ with libdeflate 1.27.
 | `hts_flush` races the threaded SAM writer | `w_*` | [htslib#2243](https://github.com/samtools/htslib/issues/2243) |
 | A CRAM cut in a container header reads as a clean EOF with threads | `cr_hdrcut_*` | [htslib#2238](https://github.com/samtools/htslib/issues/2238), [comment](https://github.com/samtools/htslib/issues/2238#issuecomment-7840756479) |
 | A CRAM cut at a container boundary loses its "EOF marker is absent" warning with threads | `cr_noeof_*` | [htslib#2251](https://github.com/samtools/htslib/issues/2251) |
-| A read error inside a CRAM slice drops the slices read ahead before it | `cr_slicecut_*` | [htslib#2252](https://github.com/samtools/htslib/issues/2252) |
+| A read error inside a CRAM slice or compression header drops the slices read ahead before it | `cr_slicecut_*` | [htslib#2252](https://github.com/samtools/htslib/issues/2252) |
 | A spurious "outside the header range" when writing CRAM with threads | (comment) | [htslib#2244](https://github.com/samtools/htslib/issues/2244), [comment](https://github.com/samtools/htslib/issues/2244#issuecomment-7840757011) |
 
 [patches/threads-fix.diff](patches/threads-fix.diff) fixes the BGZF and SAM findings except

@@ -23,7 +23,8 @@
 EXTENDS Naturals, Sequences, FiniteSets
 
 CONSTANTS
-  Slices,   \* the slices in order: "ok"; "cut" (cram_read_slice fails: the file is cut inside it);
+  Slices,   \* the slices in order: "ok"; "cut" (the file is cut inside it, or inside its container's compression
+            \* header: cram_read_slice or cram_read_block fails);
             \* "bad" (its decode job fails: exit_code != 0)
   End,      \* after the last slice: "eof" (the EOF container), "none" (the file just ends), "hdrcut" (cut in a container header)
   QSize,    \* the decode queue's qsize (2 x threads in cram_set_voption)
@@ -83,7 +84,8 @@ MAhead ==
             /\ mpc' = "take"
             /\ UNCHANGED <<pos, pending, q, got, ret>>
      ELSE IF Slices[pos] = "cut"
-       THEN \* cram_read_slice fails: return NULL (fd->eof is 0 from the container read): sam_read1 -2.
+       THEN \* cram_read_slice (or the compression header's cram_read_block) fails: return NULL (fd->eof is 0 from the
+            \* container read): sam_read1 -2.
             IF FixAll
               THEN ooc' = 3 /\ eofv' = 0 /\ mpc' = "take" /\ UNCHANGED <<pos, pending, q, got, ret>>
               ELSE Finish(0) /\ UNCHANGED <<pos, pending, ooc, q, got>>
